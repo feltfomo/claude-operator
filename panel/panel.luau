@@ -3,14 +3,14 @@
 -- exposing render(ctx) and, optionally, show(ctx) (the tab became visible) and a
 -- `nav` (kit.nav) for up/down/Return. Tabs read the service's state from ctx.S and
 -- never poll; the heavier listings (sessions, CLAUDE.md, plugins) load on show.
-local shared = require("./shared.luau")
-local kit = require("./kit.luau")
+local shared = require("./lib/shared.luau")
+local kit = require("./lib/kit.luau")
 local TABS = {
-  { id = "live", label = "Live", glyph = "activity", mod = require("./tab-live.luau") },
-  { id = "usage", label = "Usage", glyph = "chart-bar", mod = require("./tab-usage.luau") },
-  { id = "sessions", label = "Sessions", glyph = "history", mod = require("./tab-sessions.luau") },
-  { id = "claudemd", label = "Memory", glyph = "file-text", mod = require("./tab-claudemd.luau") },
-  { id = "plugins", label = "Plugins", glyph = "puzzle", mod = require("./tab-plugins.luau") },
+  { id = "live", label = "Live", glyph = "activity", mod = require("./panel/tabs/live.luau") },
+  { id = "usage", label = "Usage", glyph = "chart-bar", mod = require("./panel/tabs/usage.luau") },
+  { id = "sessions", label = "Sessions", glyph = "history", mod = require("./panel/tabs/sessions.luau") },
+  { id = "claudemd", label = "Memory", glyph = "file-text", mod = require("./panel/tabs/claudemd.luau") },
+  { id = "plugins", label = "Plugins", glyph = "puzzle", mod = require("./panel/tabs/plugins.luau") },
 }
 local BY_ID = {}
 for _, t in ipairs(TABS) do BY_ID[t.id] = t end
@@ -193,7 +193,7 @@ function update()
   if active == "live" or active == "usage" then render() end
 end
 
--- `noctalia msg plugin edward/claude-operator:panel all tab sessions` switches tabs
+-- `noctalia msg plugin feltfomo/claude-operator:panel all tab sessions` switches tabs
 -- (bind it next to panel-toggle to open straight onto one).
 function onIpc(event, payload)
   if event == "tab" and BY_ID[payload or ""] then ctx.setTab(payload) end

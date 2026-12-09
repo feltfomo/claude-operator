@@ -4,9 +4,9 @@
 -- resume, preview, delete one, or delete every empty one. Renders the service's
 -- `index` and `pins`; refresh, pin and delete go back to the service as commands.
 -- After claude-cockpit's Sessions tab (nightwatch75, MIT).
-local shared = require("./shared.luau")
-local actions = require("./actions.luau")
-local kit = require("./kit.luau")
+local shared = require("../../lib/shared.luau")
+local actions = require("../../lib/actions.luau")
+local kit = require("../../lib/kit.luau")
 local M = {}
 M.nav = kit.nav()
 

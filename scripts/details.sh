@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # details.sh TRANSCRIPT PRICING_JSON: print a JSON summary of a live Claude Code session
-# (shape: `d` in docs/DESIGN.md). Titles, permission mode, todos and the last prompt can
+# (published as each live session's `d`). Titles, permission mode, todos and the last prompt can
 # sit far back, so the whole file is grepped for those line types; everything else comes
 # from the tail, since transcripts grow to many MB. Cost sums every billed message of the
 # session and its subagents, reading only the "usage" lines.

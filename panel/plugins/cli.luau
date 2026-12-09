@@ -3,8 +3,8 @@
 -- --json run, the failure log line, and the name and trim checks that keep a forged
 -- record out of an argv list. Ported from claude-cockpit's skills.luau (nightwatch75, MIT).
 
-local shared = require("./shared.luau")
-local actions = require("./actions.luau")
+local shared = require("../../lib/shared.luau")
+local actions = require("../../lib/actions.luau")
 local M = {}
 
 -- Install/update fetch over git; the host caps a command at 60s anyway.

@@ -10,13 +10,13 @@
 -- those are listed from disk and can only be removed, never updated.
 -- ~/.claude/skills/synced is claude.ai's own sync bucket and stays hidden.
 --
--- Running the CLI is plugins-cli.luau; where a plugin or marketplace lives on the
--- web, and the newest version its clone offers, is plugins-links.luau.
+-- Running the CLI is cli.luau; where a plugin or marketplace lives on the
+-- web, and the newest version its clone offers, is links.luau.
 
-local shared = require("./shared.luau")
-local actions = require("./actions.luau")
-local cli = require("./plugins-cli.luau")
-local links = require("./plugins-links.luau")
+local shared = require("../../lib/shared.luau")
+local actions = require("../../lib/actions.luau")
+local cli = require("./cli.luau")
+local links = require("./links.luau")
 local isName, trim, outcomeMessage, logFailure = cli.isName, cli.trim, cli.outcomeMessage, cli.logFailure
 local cliArgv, runCli, CLI_TIMEOUT = cli.cliArgv, cli.runCli, cli.CLI_TIMEOUT
 local webUrl, readJson, marketplaceUrl, pluginUrl = links.webUrl, links.readJson, links.marketplaceUrl, links.pluginUrl

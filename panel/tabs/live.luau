@@ -1,12 +1,12 @@
 --!nonstrict
--- Live tab: plan limits, then every running session grouped by what it needs from
--- you, Remote Control sessions on other machines, and recently closed sessions to
--- resume. Click a card to jump to its terminal; hover (or select) it for actions.
+-- Live tab: every account's plan limits, then every running session grouped by what it
+-- needs from you, Remote Control sessions on other machines, and recently closed sessions
+-- to resume. Click a card to jump to its terminal; hover (or select) it for actions.
 -- The cards themselves, and the hover and selection state behind them, are in
 -- live-cards.luau; this file lays out the board around them.
-local shared = require("./shared.luau")
-local actions = require("./actions.luau")
-local kit = require("./kit.luau")
+local shared = require("../../lib/shared.luau")
+local actions = require("../../lib/actions.luau")
+local kit = require("../../lib/kit.luau")
 local cards = require("./live-cards.luau")
 local M = {}
 M.nav = cards.nav
@@ -29,15 +29,13 @@ local function sectionHeader(text, count, color, onClick, glyph)
   return ui.row({ gap = 6, align = "center", paddingH = 2, paddingV = onClick and 4 or 0, onClick = onClick }, kids)
 end
 
--- One meter per plan window: used and projected, and where it is heading. Click the
--- strip for the full picture on the Usage tab.
-local function limitsStrip(ctx, limits)
-  if not limits or #(limits.windows or {}) == 0 then return nil end
-  local meters = {}
+-- One meter per plan window: used and projected, and where it is heading.
+local function meters(limits)
+  local out = {}
   for _, w in ipairs(limits.windows) do
     local p = shared.pace(w)
     local color = shared.paceColor(p.status, "primary")
-    meters[#meters + 1] = ui.column({ gap = 4, flexGrow = 1 }, {
+    out[#out + 1] = ui.column({ gap = 4, flexGrow = 1 }, {
       ui.row({ gap = 4, align = "center" }, {
         ui.label({ text = w.label, fontSize = 11, fontWeight = "bold" }),
         ui.spacer({ flexGrow = 1 }),
@@ -48,13 +46,34 @@ local function limitsStrip(ctx, limits)
         color = color == "primary" and "on_surface_variant" or color }),
     })
   end
-  local strip = { ui.row({ gap = 16, align = "start" }, meters) }
-  if limits.stale then
-    strip[#strip + 1] = kit.iconLine("clock-exclamation",
-      `limits from {shared.ago(limits.updated)} ago` .. (limits.error and ` · {limits.error}` or ""), "tertiary")
+  return out
+end
+
+-- with more than one account, each gets its own row with its name in front, so every
+-- account's windows are in view at once; a stale account is dimmed on its own. Click the
+-- strip for the full picture on the Usage tab.
+local function limitsStrip(ctx, accounts)
+  local list = shared.limitAccounts(accounts)
+  if #list == 0 then return nil end
+  local multi = #list > 1
+  local strip = {}
+  for _, a in ipairs(list) do
+    local limits = a.limits
+    local row = ui.row({ gap = 16, align = "start", flexGrow = 1 }, meters(limits))
+    local block = { multi and ui.row({ gap = 10, align = "center" }, {
+      ui.column({ width = 90 }, {
+        ui.label({ text = a.label, fontSize = 11, fontWeight = "bold", color = "on_surface_variant", maxLines = 1, maxWidth = 90 }),
+      }),
+      row,
+    }) or row }
+    if limits.stale then
+      block[#block + 1] = kit.iconLine("clock-exclamation",
+        `limits from {shared.ago(limits.updated)} ago` .. (limits.error and ` · {limits.error}` or ""), "tertiary")
+    end
+    strip[#strip + 1] = ui.column({ key = "limits-" .. a.dir, gap = 6, opacity = limits.stale and 0.75 or 1 }, block)
   end
-  return ui.column({ key = "limits-strip", gap = 6, padding = 10, radius = 10, fill = "on_surface/0.04",
-    opacity = limits.stale and 0.75 or 1, tooltip = "Open Usage for details", onClick = function() ctx.setTab("usage") end }, strip)
+  return ui.column({ key = "limits-strip", gap = 8, padding = 10, radius = 10, fill = "on_surface/0.04",
+    tooltip = "Open Usage for details", onClick = function() ctx.setTab("usage") end }, strip)
 end
 
 local function countPill(g, n)
@@ -105,7 +124,7 @@ function M.render(ctx)
 
   local content = {}
   if showPicker then content[#content + 1] = picker(ctx) end
-  local strip = limitsStrip(ctx, S.accounts[1] and S.accounts[1].limits)
+  local strip = limitsStrip(ctx, S.accounts)
   if strip then content[#content + 1] = strip end
 
   local lineNo = 0

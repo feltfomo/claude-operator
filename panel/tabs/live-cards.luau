@@ -4,9 +4,9 @@
 -- the board's interaction state the cards and the tab share: the hover counts, the
 -- keyboard selection (`nav`), the open reply previews and the armed stop button.
 -- Card design from claude-sessions (lfdominguez, MIT).
-local shared = require("./shared.luau")
-local actions = require("./actions.luau")
-local kit = require("./kit.luau")
+local shared = require("../../lib/shared.luau")
+local actions = require("../../lib/actions.luau")
+local kit = require("../../lib/kit.luau")
 local M = {}
 M.nav = kit.nav()
 
@@ -88,7 +88,12 @@ local function cardShell(ctx, key, status, body, onActivate)
     onHover = M.hoverHandler(ctx, key),
     onClick = onActivate,
   }, {
-    ui.box({ width = 4, radius = 2, fill = LAMP[status] or LAMP.idle, opacity = waiting and blinkOff() and 0.3 or 1 }),
+    -- the lamp is an empty column, not a ui.box. the host keeps a box without a height
+    -- at the height it was last stretched to, and measures it at that height
+    -- (src/scripting/ui/ui_tree_reconciler.cpp and lib/render/scene/node.cpp at
+    -- 16e4fbe), so a card stayed tall after its reply preview closed. an empty column
+    -- measures as zero and stretches to the body.
+    ui.column({ width = 4, radius = 2, fill = LAMP[status] or LAMP.idle, opacity = waiting and blinkOff() and 0.3 or 1 }, {}),
     ui.column({ gap = 5, flexGrow = 1 }, body),
   })
 end
@@ -127,14 +132,20 @@ local function preview(s, d)
   return ui.column({ gap = 6, padding = 10, radius = 8, fill = "on_surface/0.05", onClick = function() end }, rows)
 end
 
+-- noctalia's row never shrinks a child: only flexGrow children are fitted to the space
+-- left, the rest keep their full text width (lib/ui/controls/flex.cpp at 16e4fbe). so
+-- the path is the flexible part and truncates, the branch has a cap, and the actions
+-- always stay inside the card.
+local BRANCH_MAX_WIDTH = 180
+
 local function whereRow(cwd, branch, actions)
   local where = { ui.glyph({ name = "folder", size = 12, color = "on_surface_variant" }),
-    ui.label({ text = shared.projectPath(cwd), fontSize = 11, color = "on_surface_variant", maxLines = 1 }) }
+    ui.label({ text = shared.projectPath(cwd), fontSize = 11, color = "on_surface_variant", maxLines = 1, flexGrow = 1 }) }
   if branch then
     where[#where + 1] = ui.glyph({ name = "git-branch", size = 12, color = "on_surface_variant" })
-    where[#where + 1] = ui.label({ text = branch, fontSize = 11, color = "on_surface_variant", maxLines = 1 })
+    where[#where + 1] = ui.label({ text = branch, fontSize = 11, color = "on_surface_variant", maxLines = 1,
+      maxWidth = BRANCH_MAX_WIDTH })
   end
-  where[#where + 1] = ui.spacer({ flexGrow = 1 })
   where[#where + 1] = actions
   return ui.row({ gap = 5, align = "center" }, where)
 end
@@ -231,8 +242,9 @@ function M.remoteCard(ctx, r, key)
     titleRow(ctx, key, nil, r.title, r.since > 0 and shared.ago(r.since) or "", waiting and "error" or "secondary", false),
     ui.row({ gap = 5, align = "center" }, {
       ui.glyph({ name = "world", size = 12, color = "on_surface_variant" }),
-      ui.label({ text = r.branch and `elsewhere · {r.branch}` or "elsewhere", fontSize = 11, color = "on_surface_variant", maxLines = 1 }),
-      ui.spacer({ flexGrow = 1 }),
+      -- the flexible part, as in whereRow, so the actions stay inside the card.
+      ui.label({ text = r.branch and `elsewhere · {r.branch}` or "elsewhere", fontSize = 11, color = "on_surface_variant",
+        maxLines = 1, flexGrow = 1 }),
       actionsRow(ctx, key, {
         cardAction("external-link", "Open on claude.ai", open),
         cardAction("copy", "Copy link", function()

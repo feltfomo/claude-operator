@@ -3,7 +3,8 @@
 # A process in its own mount namespace with another dir bind-mounted over ~/.claude (e.g. bwrap
 # --bind DIR ~/.claude) reports DIR, mapped back to a path in this namespace.
 # Native installs run as "claude"; npm installs as node running @anthropic-ai/claude-code.
-for pid in $( (pgrep -x claude; pgrep -f '@anthropic-ai/claude-code/cli') | sort -u); do
+# Nix's makeWrapper execs the real binary as ".claude-wrapped", so on NixOS that is its name.
+for pid in $( (pgrep -x claude; pgrep -x '[.]claude-wrapped'; pgrep -f '@anthropic-ai/claude-code/cli') | sort -u); do
   dir=$(tr '\0' '\n' < "/proc/$pid/environ" 2>/dev/null | sed -n 's/^CLAUDE_CONFIG_DIR=//p')
   if [ -z "$dir" ] && [ "$(readlink "/proc/$pid/ns/mnt")" != "$(readlink /proc/self/ns/mnt)" ]; then
     # mountinfo fields: 3 = device, 4 = root of the mount within its filesystem, 5 = mount point.

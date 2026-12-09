@@ -4,8 +4,8 @@
 -- whose child it is; its transcript and details (details.sh); the notifications for a
 -- session that needs you or finished; and the recently closed ones to resume (recent.sh).
 
-local core = require("./service-core.luau")
-local acc = require("./service-accounts.luau")
+local core = require("./core.luau")
+local acc = require("./accounts.luau")
 local accounts, details = core.accounts, core.details
 local cfg, minutes, decode = core.cfg, core.minutes, core.decode
 local runJson, publish, script = core.runJson, core.publish, core.script

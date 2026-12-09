@@ -3,8 +3,8 @@
 -- remote.sh, minus the ones running on this machine, published for the Live tab's
 -- Elsewhere section, with a notification when one starts needing input.
 
-local core = require("./service-core.luau")
-local acc = require("./service-accounts.luau")
+local core = require("./core.luau")
+local acc = require("./accounts.luau")
 local accounts = core.accounts
 local cfg, runJson, publish, script, isoToMs = core.cfg, core.runJson, core.publish, core.script, core.isoToMs
 local M = {}

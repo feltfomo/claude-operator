@@ -3,7 +3,7 @@
 -- accounts.json, and the config dirs of running claude processes), each with its label,
 -- email and the plan limits it last saw, and the `accounts` list the panel shows.
 
-local core = require("./service-core.luau")
+local core = require("./core.luau")
 local accounts = core.accounts
 local decode, publish, script = core.decode, core.publish, core.script
 local HOME, DEFAULT_DIR = core.HOME, core.DEFAULT_DIR
@@ -15,24 +15,37 @@ local function normDir(dir)
   return (string.gsub(noctalia.expandPath(dir), "/+$", ""))
 end
 
--- "~/.claude" -> "default", "~/.claude-work" -> "work".
-local function labelFor(dir)
-  if dir == DEFAULT_DIR then return "default" end
-  local base = string.match(dir, "([^/]+)$") or dir
-  local name = string.gsub(string.gsub(base, "^%.", ""), "^claude[%-_%.]?", "")
-  return name ~= "" and name or base
+-- the account_names setting maps config dirs, written as the user likes ("~/.claude"), to
+-- names; its keys are normalised here so "~/.claude/" and "/home/me/.claude" both match.
+local function configuredName(dir)
+  local names = core.cfg("account_names", nil)
+  if type(names) ~= "table" then return nil end
+  for key, name in pairs(names) do
+    local n = type(name) == "string" and noctalia.string.trim(name) or ""
+    if n ~= "" and normDir(key) == dir then return n end
+  end
+  return nil
+end
+
+-- every view shows this one name: the configured one, else the account's email, else
+-- the dir's basename.
+local function nameFor(a)
+  return configuredName(a.dir) or a.email or string.match(a.dir, "([^/]+)$") or a.dir
 end
 
 -- Account metadata lives in .claude.json: inside the config dir, or beside ~/.claude for
 -- the default one. It grows to hundreds of KB, so it is decoded only when it changed.
-local function refreshEmail(a)
+-- the name is set on every call, since the setting can change while the file does not.
+local function refreshMeta(a)
   local file = a.dir == DEFAULT_DIR and HOME .. "/.claude.json" or a.dir .. "/.claude.json"
   local info = noctalia.fileInfo(file)
   local stamp = info and `{info.size}:{info.mtime}` or nil
-  if stamp == a.infoStamp then return end
-  a.infoStamp = stamp
-  local meta = decode(noctalia.readFile(file))
-  a.email = meta and type(meta.oauthAccount) == "table" and meta.oauthAccount.emailAddress or nil
+  if stamp ~= a.infoStamp then
+    a.infoStamp = stamp
+    local meta = decode(noctalia.readFile(file))
+    a.email = meta and type(meta.oauthAccount) == "table" and meta.oauthAccount.emailAddress or nil
+  end
+  a.label = nameFor(a)
 end
 
 local savedLimits = decode(noctalia.readFile(SAVED_LIMITS)) or {}
@@ -43,13 +56,13 @@ local function addAccount(dir)
   local saved = savedLimits[dir]
   if type(saved) == "table" then saved.stale = true end
   accounts[dir] = {
-    dir = dir, label = labelFor(dir),
+    dir = dir,
     -- Last known limits survive a restart; marked stale until the next fetch lands.
     limits = type(saved) == "table" and saved or nil,
     limitsAt = -math.huge,
     remote = { list = {}, at = -math.huge },
   }
-  refreshEmail(accounts[dir])
+  refreshMeta(accounts[dir])
   return true
 end
 
@@ -67,7 +80,7 @@ function M.discoverAccounts()
   local added = addAccount(DEFAULT_DIR)
   for _, d in ipairs(decode(noctalia.readFile(SAVED_ACCOUNTS)) or {}) do added = addAccount(d) or added end
   for dir, a in pairs(accounts) do
-    if noctalia.fileExists(dir) then refreshEmail(a) else accounts[dir] = nil; added = true end
+    if noctalia.fileExists(dir) then refreshMeta(a) else accounts[dir] = nil; added = true end
   end
   if added then saveAccounts() end
   noctalia.runAsync(script("running.sh"), function(r)
@@ -77,13 +90,15 @@ function M.discoverAccounts()
   end, 10000)
 end
 
--- Default first, then by label.
+-- Default first, then by label; by dir when two labels match (two dirs signed in to one
+-- email), so the order never flips between ticks.
 function M.accountList()
   local list = {}
   for _, a in pairs(accounts) do list[#list + 1] = a end
   table.sort(list, function(x, y)
     if (x.dir == DEFAULT_DIR) ~= (y.dir == DEFAULT_DIR) then return x.dir == DEFAULT_DIR end
-    return x.label < y.label
+    if x.label ~= y.label then return x.label < y.label end
+    return x.dir < y.dir
   end)
   return list
 end

@@ -1,10 +1,13 @@
 # Claude Operator: every Claude Code session on one switchboard.
 #
 # Merges claude-cockpit (nightwatch75) and claude-sessions (lfdominguez), both MIT.
-# One service owns all data (see docs/DESIGN.md in the repo); the widget, panel and
-# launcher only render what it publishes.
+# One service (service/) owns all data; the widgets, panel and launcher only render
+# what it publishes.
+#
+# a fork of edward/claude-operator: the id and author are the fork's, so both install
+# side by side; LICENSE keeps the original copyright.
 
-id = "edward/claude-operator"
+id = "feltfomo/claude-operator"
 name = "Claude Operator"
 version = "0.7.6"
 # 43 (noctalia 5.4): the surface_container / outline_variant color roles that replace
@@ -13,7 +16,7 @@ version = "0.7.6"
 # 31: noctalia.getColor for the bar's SVG rings. 24: argv process execution.
 # 22: relative luau imports.
 plugin_api = 43
-author = "edward"
+author = "feltfomo"
 license = "MIT"
 # The scripts' tools. kitty (exact-tab focus, new sessions as tabs), hyprctl, niri,
 # swaymsg (window focus), code / zed (CLAUDE.md editor) and xdg-mime (new sessions in the
@@ -82,6 +85,15 @@ description_key = "settings.recent_count.description"
 default = 8
 min = 0
 max = 30
+
+# keys are config dirs ("~/.claude"); an account without a name shows its email, else
+# its dir's basename.
+[[setting]]
+key = "account_names"
+type = "string_map"
+label_key = "settings.account_names.label"
+description_key = "settings.account_names.description"
+default = {}
 
 [[setting]]
 key = "limits_refresh_minutes"
@@ -166,16 +178,19 @@ label_key = "settings.work_root.label"
 description_key = "settings.work_root.description"
 default = ""
 
+# an entry file's require() resolves from the plugin root, not from the entry's folder; a module
+# loaded by require() resolves from its own folder (noctalia src/scripting/luau_host.cpp,
+# requireBaseDir, at 16e4fbe). so entries write "./lib/shared.luau" and modules "../lib/shared.luau".
 [[service]]
 id = "service"
-entry = "service.luau"
+entry = "service/service.luau"
 
 [[widget]]
 id = "widget"
-entry = "widget.luau"
+entry = "widgets/bar.luau"
 
 [widget.actions]
-  left = "panel-toggle edward/claude-operator:panel"
+  left = "panel-toggle feltfomo/claude-operator:panel"
 
   [[widget.setting]]
   key = "glyph"
@@ -226,11 +241,11 @@ entry = "widget.luau"
 # desktop widgets editor.
 [[desktop_widget]]
 id = "desktop"
-entry = "desktop.luau"
+entry = "widgets/desktop.luau"
 
 [[panel]]
 id = "panel"
-entry = "panel.luau"
+entry = "panel/panel.luau"
 width = 700
 height = 720
 # Only navigation keys: letters stay with the session browser's filter input.
@@ -243,6 +258,6 @@ dismiss_on_outside_click = true
 
 [[launcher_provider]]
 id = "search"
-entry = "launcher.luau"
+entry = "launcher/launcher.luau"
 prefix = "co"
 glyph = "headset"

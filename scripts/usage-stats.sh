@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # usage-stats.sh PRICING_JSON CACHE_DIR CONFIG_DIR...: token use and estimated cost from
-# the transcripts, as the `usage` object in docs/DESIGN.md (without `updated`). Days are local calendar days; "7 days" and "30 days" end today, so the chart
+# the transcripts, as the published `usage` state (without `updated`). Days are local calendar days; "7 days" and "30 days" end today, so the chart
 # is never a lone Monday bar. Assistant lines repeat once per content block, so each
 # message id + request id counts once (the last copy, which carries the final usage);
 # forked sessions copy messages into a new file, so that holds across files too.

@@ -1,10 +1,11 @@
 --!nonstrict
 -- Bar widget, the switchboard at a glance: a lamp per live session (red needs you and
--- blinks, accent working, dim idle) and one nested gauge for the plan windows (5h inside
--- 7d, faint arc = where the current rate takes each by the reset), then their numbers.
+-- blinks, accent working, dim idle) and, per account, one nested gauge for the plan
+-- windows (5h inside 7d, faint arc = where the current rate takes each by the reset),
+-- then their numbers.
 -- Renders published state only; left click is a [widget.actions] default in plugin.toml.
-local shared = require("./shared.luau")
-local gauge = require("./gauge.luau")
+local shared = require("./lib/shared.luau")
+local gauge = require("./widgets/gauge.luau")
 
 local sessions = noctalia.state.get("sessions") or {}
 local accounts = noctalia.state.get("accounts") or {}
@@ -21,6 +22,21 @@ local function shortLabel(w)
   if w.kind == "session" then return "5h" end
   if w.kind == "weekly_all" then return "7d" end
   return string.sub(w.model or "?", 1, 1) .. "7d"
+end
+
+-- one letter per account in front of its gauge, the first of its name ("main" -> "M");
+-- when two names share it (two emails starting alike), their positions instead. The
+-- tooltip pairs each name with its windows.
+local function accountCues(list)
+  local cues, seen, clash = {}, {}, false
+  for i, a in ipairs(list) do
+    local label = a.label or ""
+    local first = string.upper(string.sub(label, 1, (utf8.offset(label, 2) or #label + 1) - 1))
+    if first == "" or seen[first] then clash = true end
+    seen[first], cues[i] = true, first
+  end
+  if clash then for i in ipairs(list) do cues[i] = tostring(i) end end
+  return cues
 end
 
 local function limitNodes(limits, vertical)
@@ -75,10 +91,12 @@ local function tooltip()
   end
   if #rows == 0 then row("Claude", "no sessions running") end
 
-  local limits = accounts[1] and accounts[1].limits
-  if limits then
-    row("Plan", shared.planName(limits.subscription, limits.tier))
-    for _, w in ipairs(limits.windows or {}) do
+  local list = shared.limitAccounts(accounts)
+  local cues = #list > 1 and accountCues(list) or nil
+  for i, a in ipairs(list) do
+    local limits = a.limits
+    row(cues and `{cues[i]} · {a.label}` or "Plan", shared.planName(limits.subscription, limits.tier))
+    for _, w in ipairs(limits.windows) do
       row(w.label, `{shared.round(w.percent)}%  ·  {shared.paceText(w)}`)
     end
     if limits.stale then row("Limits", `updated {shared.ago(limits.updated)} ago` .. (limits.error and ` · {limits.error}` or "")) end
@@ -119,7 +137,18 @@ local function render()
   elseif #sessions > 0 then
     children[#children + 1] = gauge.lamps(sessions, 7, blinkOff)
   end
-  for _, n in ipairs(limitNodes(accounts[1] and accounts[1].limits, vertical)) do children[#children + 1] = n end
+  local list = shared.limitAccounts(accounts)
+  local cues = #list > 1 and accountCues(list) or nil
+  for i, a in ipairs(list) do
+    local nodes = limitNodes(a.limits, vertical)
+    if cues and #nodes > 0 then
+      table.insert(nodes, 1, ui.label({ text = cues[i], fontSize = 9, fontWeight = "bold", color = "on_surface_variant" }))
+      local group = { gap = 3, align = "center" }
+      children[#children + 1] = vertical and ui.column(group, nodes) or ui.row(group, nodes)
+    else
+      for _, n in ipairs(nodes) do children[#children + 1] = n end
+    end
+  end
 
   local props = { gap = 5, align = "center" }
   barWidget.render(vertical and ui.column(props, children) or ui.row(props, children))
@@ -133,8 +162,8 @@ noctalia.state.watch("usage", function(v) usage = v; render() end)
 noctalia.state.watch("pricing", function(v) pricing = v; render() end)
 noctalia.state.watch("panel_open", function(v) open = v == true; render() end)
 function onConfigChanged() render() end
--- `noctalia msg plugin edward/claude-operator:widget focused click` toggles the panel.
-function onIpc(event) if event == "click" then noctalia.togglePanel("edward/claude-operator:panel") end end
+-- `noctalia msg plugin feltfomo/claude-operator:widget focused click` toggles the panel.
+function onIpc(event) if event == "click" then noctalia.togglePanel("feltfomo/claude-operator:panel") end end
 function update()
   blinkOff = not blinkOff
   render()

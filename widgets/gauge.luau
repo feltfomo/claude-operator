@@ -8,7 +8,7 @@
 -- data dir and shown with ui.image; colors come from noctalia.getColor so they follow
 -- the theme. Files are kept per state rather than rewritten, since images may be cached
 -- by path.
-local shared = require("./shared.luau")
+local shared = require("../lib/shared.luau")
 local M = {}
 
 local DIR = (noctalia.pluginDataDir() or "/tmp") .. "/gauges"

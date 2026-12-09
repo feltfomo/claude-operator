@@ -1,13 +1,13 @@
 --!nonstrict
 -- Desktop widget: the switchboard on the wallpaper, for a second monitor. A large
--- nested gauge with each window's outlook beside it, then the numbered lines (click one
+-- nested gauge per account with each window's outlook beside it, then the numbered lines (click one
 -- to jump to its terminal) and the most urgent thing on the board. Renders published
 -- state only; no keyboard and no scrolling on a desktop widget, so it shows the first
 -- five lines.
-local shared = require("./shared.luau")
-local actions = require("./actions.luau")
-local kit = require("./kit.luau")
-local gauge = require("./gauge.luau")
+local shared = require("./lib/shared.luau")
+local actions = require("./lib/actions.luau")
+local kit = require("./lib/kit.luau")
+local gauge = require("./widgets/gauge.luau")
 
 local S = {}
 for _, k in ipairs({ "sessions", "accounts", "elsewhere" }) do S[k] = noctalia.state.get(k) or {} end
@@ -16,10 +16,9 @@ local MAX_LINES = 5
 local LAMP = { waiting = "error", busy = "primary", idle = "on_surface_variant/0.5" }
 local WORD = { waiting = "needs you", busy = "working", idle = "idle" }
 
-local function limitsBlock()
-  local limits = S.accounts[1] and S.accounts[1].limits
+-- one account's gauge and outlooks; `name` heads the block when there are several.
+local function limitsBlock(limits, name)
   local windows = gauge.pick(limits, "all")
-  if #windows == 0 then return nil end
   local rings, rows = {}, {}
   for i, w in ipairs(windows) do
     local p = shared.pace(w)
@@ -31,9 +30,14 @@ local function limitsBlock()
       kit.muted(shared.paceShort(w, p), 11, { maxLines = 1 }),
     })
   end
-  return ui.row({ gap = 14, align = "center", opacity = limits.stale and 0.5 or 1 }, {
+  local block = ui.row({ gap = 14, align = "center", opacity = limits.stale and 0.5 or 1 }, {
     ui.image({ path = gauge.image(rings), width = 72, height = 72 }),
     ui.column({ gap = 6 }, rows),
+  })
+  if not name then return block end
+  return ui.column({ gap = 4 }, {
+    ui.label({ text = name, fontSize = 11, fontWeight = "bold", color = "on_surface_variant", maxLines = 1 }),
+    block,
   })
 end
 
@@ -66,8 +70,8 @@ local function render()
       ui.label({ text = "CLAUDE OPERATOR", fontSize = 10, fontWeight = "bold", color = "on_surface_variant" }),
     }),
   }
-  local limits = limitsBlock()
-  if limits then body[#body + 1] = limits end
+  local list = shared.limitAccounts(S.accounts)
+  for _, a in ipairs(list) do body[#body + 1] = limitsBlock(a.limits, #list > 1 and a.label or nil) end
   for _, r in ipairs(lines()) do body[#body + 1] = r end
   body[#body + 1] = ui.row({ gap = 5, align = "center" }, {
     ui.glyph({ name = glyph, size = 11, color = color }),

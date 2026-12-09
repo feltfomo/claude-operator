@@ -1,13 +1,16 @@
 --!nonstrict
--- Usage tab: each plan window with where the current rate takes it by the reset, then
--- token use and estimated cost (today, 7 days, 30 days), the last 7 days day by day,
--- the costliest sessions and the models used. Layout after claude-cockpit (nightwatch75,
+-- Usage tab: one account's plan windows (picked at the top when there are several) with
+-- where the current rate takes each by the reset, then token use and estimated cost
+-- (today, 7 days, 30 days), the last 7 days day by day, the costliest sessions and the
+-- models used, all summed over every account. Layout after claude-cockpit (nightwatch75,
 -- MIT) and jrohland/noctalia-v5-claudecode (MIT); the projection model is new.
-local shared = require("./shared.luau")
-local kit = require("./kit.luau")
+local shared = require("../../lib/shared.luau")
+local kit = require("../../lib/kit.luau")
 local M = {}
 
 local hoveredDay = nil
+-- kept across panel opens; an account that disappears falls back to the first one.
+local pickedDir = nil
 
 function M.opened() hoveredDay = nil end
 
@@ -256,9 +259,24 @@ local function modelsCard(u)
   return kit.card(rows)
 end
 
+-- one button per account with limits, styled like the panel's tab bar.
+local function accountPicker(ctx, list, picked)
+  local buttons = {}
+  for _, a in ipairs(list) do
+    buttons[#buttons + 1] = ui.button({ key = "account-" .. a.dir, glyph = "user-circle", text = a.label, variant = "ghost",
+      controlSize = "sm", flexGrow = 1, selected = a == picked,
+      tooltip = shared.planName(a.limits.subscription, a.limits.tier),
+      onClick = function() pickedDir = a.dir; ctx.render() end })
+  end
+  return ui.row({ gap = 4, align = "center" }, buttons)
+end
+
 function M.render(ctx)
   local S = ctx.S
-  local limits = S.accounts[1] and S.accounts[1].limits
+  local list = shared.limitAccounts(S.accounts)
+  local picked = list[1]
+  for _, a in ipairs(list) do if a.dir == pickedDir then picked = a end end
+  local limits = picked and picked.limits
   local u = S.usage
   local cards = {}
   if limits then
@@ -271,6 +289,10 @@ function M.render(ctx)
   end
   if type(u) == "table" then
     local rates = ctx.rates()
+    -- usage-stats.sh reads every account's transcripts into one total.
+    if shared.multiAccount(S.accounts) then
+      cards[#cards + 1] = kit.iconLine("users", "Cost and usage below: all accounts combined", "on_surface_variant", 11)
+    end
     cards[#cards + 1] = kit.card({
       ui.row({ gap = 8, align = "center" }, {
         kit.heading("Estimated cost"),
@@ -295,7 +317,9 @@ function M.render(ctx)
     if models then cards[#cards + 1] = models end
   end
   if #cards == 0 then return kit.notice("chart-bar", "Loading usage…") end
-  return ui.scroll({ key = "usage-scroll", flexGrow = 1, gap = 10, align = "stretch" }, cards)
+  local scroll = ui.scroll({ key = "usage-scroll", flexGrow = 1, gap = 10, align = "stretch" }, cards)
+  if #list < 2 then return scroll end
+  return ui.column({ gap = 10, flexGrow = 1, align = "stretch" }, { accountPicker(ctx, list, picked), scroll })
 end
 
 return M

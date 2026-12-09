@@ -113,14 +113,17 @@ function M.statusLine(S, shared)
   for _, r in ipairs(S.elsewhere) do
     if r.category == "need_input" then return `{r.title} needs you (elsewhere)`, "error", "bell-ringing" end
   end
-  local limits = S.accounts[1] and S.accounts[1].limits
-  local worst, worstP, rank = nil, nil, { soon = 3, limit = 4, hit = 2 }
-  for _, w in ipairs(limits and limits.windows or {}) do
-    local p = shared.pace(w)
-    if rank[p.status] and (not worstP or rank[p.status] > rank[worstP.status]) then worst, worstP = w, p end
+  local withLimits = shared.limitAccounts(S.accounts)
+  local worst, worstP, worstAccount, rank = nil, nil, nil, { soon = 3, limit = 4, hit = 2 }
+  for _, a in ipairs(withLimits) do
+    for _, w in ipairs(a.limits.windows) do
+      local p = shared.pace(w)
+      if rank[p.status] and (not worstP or rank[p.status] > rank[worstP.status]) then worst, worstP, worstAccount = w, p, a end
+    end
   end
   if worst then
-    return `{worst.label} limit: {shared.paceShort(worst, worstP)}`, shared.paceColor(worstP.status, "primary"), "gauge"
+    local who = #withLimits > 1 and `{worstAccount.label} · ` or ""
+    return `{who}{worst.label} limit: {shared.paceShort(worst, worstP)}`, shared.paceColor(worstP.status, "primary"), "gauge"
   end
   local busy, idle = 0, 0
   for _, s in ipairs(S.sessions) do if s.status == "busy" then busy += 1 else idle += 1 end end

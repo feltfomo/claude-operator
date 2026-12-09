@@ -1,7 +1,7 @@
 --!nonstrict
 -- The service's common ground: where its files live, its timers, the state that more
 -- than one service module reads, and the helpers they all call (settings, JSON, running
--- a script, publishing to the panel). Required by every service-*.luau module and by
+-- a script, publishing to the panel). Required by every module in service/ and by
 -- service.luau, which owns the tick. State a single module owns lives in that module.
 
 local M = {}

@@ -1,6 +1,6 @@
 --!nonstrict
 -- Claude Operator service: the only entry that reads Claude Code's files or the network.
--- The widget, panel and launcher render what it publishes (shapes in docs/DESIGN.md).
+-- The widget, panel and launcher render what it publishes.
 --
 -- Every account is a Claude config dir (~/.claude, or whatever CLAUDE_CONFIG_DIR points
 -- at). Claude Code writes <dir>/sessions/<pid>.json per running session (status
@@ -8,23 +8,23 @@
 -- read here every 2 s without spawning anything; everything heavier runs as a script
 -- only when its input changed or its interval came round.
 --
--- Each source lives in its own service-*.luau module (accounts, limits, usage, remote,
--- sessions, index), on the common ground in service-core.luau. This file owns the tick
+-- Each source lives in its own module beside this file (accounts, limits, usage, remote,
+-- sessions, index), on the common ground in core.luau. This file owns the tick
 -- that drives them, the panel's commands and the entry points noctalia calls.
 --
 -- Account discovery, notifications, limits and Remote Control are derived from
 -- claude-sessions (lfdominguez, MIT); the pid-reuse check from claude-cockpit
 -- (nightwatch75, MIT).
 --
--- Force a refresh: noctalia msg plugin edward/claude-operator:service all refresh
+-- Force a refresh: noctalia msg plugin feltfomo/claude-operator:service all refresh
 
-local core = require("./service-core.luau")
-local acc = require("./service-accounts.luau")
-local limits = require("./service-limits.luau")
-local usage = require("./service-usage.luau")
-local remote = require("./service-remote.luau")
-local live = require("./service-sessions.luau")
-local index = require("./service-index.luau")
+local core = require("./service/core.luau")
+local acc = require("./service/accounts.luau")
+local limits = require("./service/limits.luau")
+local usage = require("./service/usage.luau")
+local remote = require("./service/remote.luau")
+local live = require("./service/sessions.luau")
+local index = require("./service/index.luau")
 local accounts = core.accounts
 local cfg, minutes, publish = core.cfg, core.minutes, core.publish
 local DATA, INDEX_MS, TICK_MS, SLOW_MS, RANK, HOUR_MS = core.DATA, core.INDEX_MS, core.TICK_MS, core.SLOW_MS, core.RANK, core.HOUR_MS

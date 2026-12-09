@@ -4,8 +4,8 @@
 -- published for the Usage tab. New rates re-queue every live session's details, which
 -- were priced with the old ones.
 
-local core = require("./service-core.luau")
-local acc = require("./service-accounts.luau")
+local core = require("./core.luau")
+local acc = require("./accounts.luau")
 local details = core.details
 local cfg, decode, runJson, publish, script = core.cfg, core.decode, core.runJson, core.publish, core.script
 local PRICING, DATA = core.PRICING, core.DATA

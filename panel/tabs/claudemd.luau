@@ -2,10 +2,10 @@
 -- CLAUDE.md tab: the global file, every CLAUDE.md under $HOME, and a "create" row for
 -- each project with sessions but no file. Opens in the configured GUI editor.
 -- Ported from claude-cockpit's CLAUDE.md tab (nightwatch75, MIT).
-local shared = require("./shared.luau")
-local actions = require("./actions.luau")
-local kit = require("./kit.luau")
-local sessionsTab = require("./tab-sessions.luau")
+local shared = require("../../lib/shared.luau")
+local actions = require("../../lib/actions.luau")
+local kit = require("../../lib/kit.luau")
+local sessionsTab = require("./sessions.luau")
 local M = {}
 M.nav = kit.nav()
 

@@ -4,8 +4,8 @@
 -- refresh or remove a marketplace, check for updates, and install by name, repo or path.
 -- Everything goes through `claude plugin`. Ported from claude-cockpit's Skills/Mods tab
 -- (nightwatch75, MIT).
-local plugins = require("./plugins.luau")
-local kit = require("./kit.luau")
+local plugins = require("../plugins/data.luau")
+local kit = require("../../lib/kit.luau")
 local M = {}
 
 local data = { loading = false, error = nil, groups = nil, localSkills = nil }

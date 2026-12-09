@@ -1,5 +1,24 @@
 # Claude Operator
 
+> This is a fork of [edward/claude-operator](https://github.com/noctalia-dev/community-plugins/tree/main/claude-operator),
+> the Noctalia community plugin by edward, which builds on claude-cockpit (nightwatch75),
+> claude-sessions (lfdominguez) and noctalia-v5-claudecode (jrohland). All credit for the
+> plugin goes to them. The fork changes:
+>
+> - **Plan limits per account.** With more than one Claude config dir (say `~/.claude` and
+>   `~/.claude-2`), the Live tab shows a limits row per account, the Usage tab has an
+>   account picker for the limit cards, the bar shows a gauge per account, the desktop
+>   widget a gauge block per account, and limit warnings name the account. Cost and token
+>   usage stay one total over every account.
+> - **Account names.** The `account_names` setting names accounts by config dir. Without
+>   a name an account shows its email, and without an email its folder name.
+> - **NixOS process name.** `scripts/running.sh` also finds `claude` running as
+>   `.claude-wrapped`, the name Nix's wrapper gives the real binary, so accounts of running
+>   sessions are discovered on NixOS.
+>
+> Its plugin id is `feltfomo/claude-operator`, so it installs beside the original and keeps
+> its data in its own data dir.
+
 Every Claude Code session on one switchboard. Each session is a lit line: the bar's lamps
 show which are working and which need you (blinking), and one gauge shows your plan
 windows and where your current rate takes them. The panel lets you read Claude's last
@@ -21,7 +40,7 @@ Claude Operator merges [claude-cockpit](https://github.com/noctalia-dev/communit
 
 | Field | Value |
 | --- | --- |
-| ID | `edward/claude-operator` |
+| ID | `feltfomo/claude-operator` |
 | Entries | Bar widget: `widget`; desktop widget: `desktop`; panel: `panel`; service: `service`; launcher provider: `search` |
 | Launcher Prefix | `/co` |
 
@@ -80,15 +99,17 @@ Add **Claude Operator** from the bar's widget picker. It shows:
   (`46·34%`). **Bar limits style** also offers bars or plain percentages. A window turns
   to the warning colour when the current rate takes it past 85% (or to 100% before the
   reset), and red when the limit is under an hour away (5-hour window) or a day away
-  (weekly), or reached. Numbers kept from before an expired token are dimmed.
+  (weekly), or reached. Numbers kept from before an expired token are dimmed. With more
+  than one account, each gets its own gauge, led by the first letter of its name (or its
+  position, when two names start alike).
 
-Hover it for every session, the plan, where each window is heading, and the cost of
-today and the last 7 days. Click it to open the panel.
+Hover it for every session, each account's plan and where its windows are heading, and
+the cost of today and the last 7 days. Click it to open the panel.
 
 ### Panel
 
 ```sh
-noctalia msg panel-toggle edward/claude-operator:panel
+noctalia msg panel-toggle feltfomo/claude-operator:panel
 ```
 
 It opens attached to the bar. To float it instead, set **Placement** to *Floating* (and
@@ -96,9 +117,10 @@ It opens attached to the bar. To float it instead, set **Placement** to *Floatin
 noctalia provides for every plugin panel.
 
 The header always leads with the most urgent thing on the board: a session that needs
-you, a limit about to be hit, or how many lines are working.
+you, a limit about to be hit (naming the account when there are several), or how many
+lines are working.
 
-- **Live**: plan limits, then running sessions grouped into *Needs you*, *Working* and
+- **Live**: plan limits, one row per account, then running sessions grouped into *Needs you*, *Working* and
   *Idle*. Each session is a numbered line (`L1`, `L2`…) with a lamp down its edge that
   blinks while it needs you. A card shows the title, folder and branch, the tool it is
   running or what it waits for, todo progress, your last prompt, chips for terminal,
@@ -114,7 +136,8 @@ you, a limit about to be hit, or how many lines are working.
   open Usage.
   ![A card opened to show Claude's last reply](images/live-preview.png)
 
-- **Usage**: each plan window as a forecast graph: usage so far, then (faint) where the
+- **Usage**: with more than one account, a row of account buttons at the top picks whose
+  limits are shown. Each of its plan windows is a forecast graph: usage so far, then (faint) where the
   current rate takes it by the reset, against an even-pace line to 100%. Under it: when you
   would hit the limit at this rate (or roughly where you will end up), the reset time, and
   the budget per hour or day that would last until the reset. The 5-hour window uses the
@@ -122,7 +145,8 @@ you, a limit about to be hit, or how many lines are working.
   after the first 6 hours. Then estimated cost and tokens for today, 7 days, 30 days and
   all time (kept after Claude Code deletes old transcripts, so it grows from install), the
   last 7 days day by day, a 30-day weekday-by-hour heatmap of when you use Claude,
-  the five costliest sessions and the models used.
+  the five costliest sessions and the models used. Cost and everything after it add up
+  every account's transcripts.
   ![Usage: forecast graphs for the 5-hour and weekly windows](images/usage.png)
   ![Usage: when you use Claude, costliest sessions, models](images/usage-insights.png)
 
@@ -161,8 +185,8 @@ all of which resume in a terminal.
 ### Desktop widget
 
 Add **Claude Operator** in the desktop widgets editor (`noctalia msg desktop-widgets-edit`),
-for example on a second monitor. It shows a large gauge with each plan window's outlook,
-the first five lines (click one to jump to its terminal) and the status line.
+for example on a second monitor. It shows a large gauge with each plan window's outlook
+(one per account, under its name, when there are several), the first five lines (click one to jump to its terminal) and the status line.
 
 ## Settings
 
@@ -175,6 +199,7 @@ the first five lines (click one to jump to its terminal) and the status line.
 | `show_elsewhere` | `bool` | `true` | List your live Remote Control sessions on other machines, checked once a minute. |
 | `hide_idle_hours` | `int` | `0` | Hide live sessions idle longer than this many hours. `0` shows all. |
 | `recent_count` | `int` | `8` | Closed sessions offered under Recent and in the launcher. `0` turns Recent off. |
+| `account_names` | `string_map` | empty | Account names keyed by config dir, e.g. `~/.claude` → `main`, `~/.claude-2` → `agents`. `~` and a trailing `/` are accepted. Unnamed accounts show their email, else their folder name. |
 | `limits_refresh_minutes` | `int` | `5` | Minutes between plan-limit and usage refreshes (2–30). |
 | `currency` | `select` | `usd` | Currency for cost estimates: `usd`, `eur`, `gbp`, `jpy`, `cny`, `chf`, `aud`, `cad`, `inr`. |
 | `currency_api_url` | `string` | `https://api.frankfurter.dev/v1/latest` | Exchange-rate API for non-USD currencies. *(Advanced)* |
@@ -192,13 +217,13 @@ the first five lines (click one to jump to its terminal) and the status line.
 
 ```sh
 # Refresh limits, usage, Recent, Remote Control and the session index now
-noctalia msg plugin edward/claude-operator:service all refresh
+noctalia msg plugin feltfomo/claude-operator:service all refresh
 
 # Switch the panel to a tab: live, usage, sessions, claudemd or plugins
-noctalia msg plugin edward/claude-operator:panel all tab sessions
+noctalia msg plugin feltfomo/claude-operator:panel all tab sessions
 
 # Toggle the panel from the widget on the focused output (for a keybind)
-noctalia msg plugin edward/claude-operator:widget focused click
+noctalia msg plugin feltfomo/claude-operator:widget focused click
 ```
 
 ## Notes
@@ -210,7 +235,7 @@ noctalia msg plugin edward/claude-operator:widget focused click
 | Running sessions | `<config dir>/sessions/<pid>.json`, written by Claude Code. Files of crashed sessions, or whose pid was reused, are skipped. The `.key` files beside them are never read. | every 2 s, in Luau, no processes |
 | Session details | The session's transcript in `<config dir>/projects/`, by `scripts/details.sh` | only when the transcript changes |
 | Terminal | The session process's environment (`/proc/<pid>/environ`), checked once for `TERM_PROGRAM`, `TMUX` and a few terminal-specific variables (`KITTY_WINDOW_ID`, `ALACRITTY_WINDOW_ID`, ...). Only the terminal's name is kept. Focusing reads `KITTY_*`, `TMUX` and `TMUX_PANE` again. | once per session |
-| Accounts | `~/.claude`, plus the `CLAUDE_CONFIG_DIR` of running `claude` processes (or a dir bind-mounted over `~/.claude`, from `/proc/<pid>/mountinfo`), by `scripts/running.sh`. The account email comes from `.claude.json`. | every minute |
+| Accounts | `~/.claude`, plus the `CLAUDE_CONFIG_DIR` of running `claude` processes (`.claude-wrapped` on NixOS; or a dir bind-mounted over `~/.claude`, from `/proc/<pid>/mountinfo`), by `scripts/running.sh`. The account email comes from `.claude.json`; the name shown is `account_names`, else that email, else the dir's basename. | every minute |
 | Recent sessions, usage history | Transcripts in `<config dir>/projects/` | every minute / every `limits_refresh_minutes` |
 | Session browser | Transcripts, summarised once per size and mtime into the data dir | when the Sessions tab opens or refreshes |
 | CLAUDE.md files | Your home folder, skipping VCS, dependency and cache dirs, hidden tool dirs, Claude Code worktrees and remote mounts | when the Memory tab opens or refreshes |
@@ -234,7 +259,7 @@ it on its next start), the last known limits stay visible, dimmed, with their ag
 
 ### Files written
 
-In the plugin data dir (`~/.local/state/noctalia/plugins/data/edward/claude-operator/`):
+In the plugin data dir (`~/.local/state/noctalia/plugins/data/feltfomo/claude-operator/`):
 `pricing.json` (prices and exchange rates), `limits.json` (last known limits and their
 samples over each window), `accounts.json` (config dirs seen), `pins.json` (pinned
 projects), `sessions/` (session index cache), `usage/` (usage history cache), `gauges/`

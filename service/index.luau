@@ -2,8 +2,8 @@
 -- Saved sessions and pins: the index of every saved session (list-sessions.sh) for the
 -- Sessions tab and the launcher, and the pinned project dirs kept in pins.json.
 
-local core = require("./service-core.luau")
-local acc = require("./service-accounts.luau")
+local core = require("./core.luau")
+local acc = require("./accounts.luau")
 local decode, runJson, publish, script = core.decode, core.runJson, core.publish, core.script
 local DATA, PINS = core.DATA, core.PINS
 local M = {}

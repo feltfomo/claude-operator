@@ -3,8 +3,8 @@
 -- Remote Control sessions elsewhere (open on claude.ai), then recent ones (resume). Once
 -- you type, every saved session in the service's index is searched too (resume).
 -- Ported from claude-sessions (lfdominguez, MIT).
-local shared = require("./shared.luau")
-local actions = require("./actions.luau")
+local shared = require("./lib/shared.luau")
+local actions = require("./lib/actions.luau")
 local GLYPH = { waiting = "bell-ringing", busy = "loader-2", idle = "circle-check" }
 local byId = {}
 

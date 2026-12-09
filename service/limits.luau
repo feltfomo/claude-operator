@@ -4,9 +4,9 @@
 -- per window, saved to limits.json so a restart keeps them, and fetched again on the
 -- account's timer with a backoff while Anthropic rate-limits the token.
 
-local shared = require("./shared.luau")
-local core = require("./service-core.luau")
-local acc = require("./service-accounts.luau")
+local shared = require("../lib/shared.luau")
+local core = require("./core.luau")
+local acc = require("./accounts.luau")
 local accounts = core.accounts
 local cfg, runJson, script, isoToMs = core.cfg, core.runJson, core.script, core.isoToMs
 local SAVED_LIMITS, HOUR_MS, DAY_MS = core.SAVED_LIMITS, core.HOUR_MS, core.DAY_MS
@@ -90,12 +90,13 @@ end
 -- average can say "soon" for days after the last session.
 local function warnLimits(a)
   if not cfg("notify_limits", true) then return end
+  local who = #acc.accountList() > 1 and ` ({a.label})` or ""
   for _, w in ipairs(a.limits.windows) do
     local p = shared.pace(w)
     if p.status == "soon" and w.rose and not w.warned then
       w.warned = true
       local headline = shared.paceText(w, p)
-      noctalia.notify(`Claude: {w.label} limit soon`, `{headline}. {w.label} is at {shared.round(w.percent)}%.`)
+      noctalia.notify(`Claude{who}: {w.label} limit soon`, `{headline}. {w.label} is at {shared.round(w.percent)}%.`)
     end
   end
 end

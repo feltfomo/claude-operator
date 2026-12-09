@@ -1,5 +1,9 @@
 {
   "settings": {
+    "account_names": {
+      "description": "Names for your Claude accounts, keyed by config dir (for example ~/.claude or ~/.claude-2). An account without a name shows its email, or else its folder name.",
+      "label": "Account names"
+    },
     "bar_limits": {
       "description": "Plan usage windows shown on the bar.",
       "label": "Bar limits",

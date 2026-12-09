@@ -263,6 +263,16 @@ function M.accountLabel(accounts, dir)
   return dir and (string.match(dir, "([^/]+)$") or dir) or "default"
 end
 
+-- the accounts that have plan windows to draw, in the service's order (default first).
+-- an account whose token never worked has no limits at all, and gets no row or gauge.
+function M.limitAccounts(accounts)
+  local out = {}
+  for _, a in ipairs(accounts) do
+    if a.limits and #(a.limits.windows or {}) > 0 then out[#out + 1] = a end
+  end
+  return out
+end
+
 -- Ask the service to refresh everything now (the panel's refresh button).
 function M.requestRefresh(action)
   noctalia.state.set("command", { action = action or "refresh", at = noctalia.nowMs() })
